@@ -2,14 +2,15 @@ import { calibrationTable, MODEL_METRICS, MODEL_META } from "@/lib/gradeModel";
 import { MMA_SOURCE } from "@/lib/mmaData";
 import { HEALTH_SOURCE, KDCA_INFECTIOUS_API, HEALTH_INDICATORS } from "@/lib/health";
 import { fmt } from "@/components/charts";
+import { SectionHead, Panel, Tag } from "@/components/ui";
 
 export const metadata = { title: "데이터·AI 모델카드 | 브이가드" };
 
-const TIER: Record<string, { t: string; c: string }> = {
-  embed: { t: "임베드 실데이터", c: "bg-emerald-100 text-emerald-700" },
-  live: { t: "라이브 API", c: "bg-sky-100 text-sky-700" },
-  cite: { t: "인용 공표통계", c: "bg-amber-100 text-amber-700" },
-  plan: { t: "운영 적용예정", c: "bg-zinc-200 text-zinc-600" },
+const TIER: Record<string, { t: string; tone: "line" | "pine" | "brass" | "oxblood" }> = {
+  embed: { t: "임베드 실데이터", tone: "pine" },
+  live: { t: "라이브 API", tone: "brass" },
+  cite: { t: "인용 공표통계", tone: "brass" },
+  plan: { t: "운영 적용예정", tone: "line" },
 };
 
 export default function AboutPage() {
@@ -30,88 +31,102 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-2xl font-bold text-zinc-800">데이터 · AI · 모델카드</h1>
+    <div className="mx-auto max-w-5xl px-5 py-12">
+      <div className="rise">
+        <div className="kicker">데이터·AI 명세 / DATA · MODEL CARD</div>
+        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">데이터 · AI · 모델카드</h1>
+        <hr className="hairline mt-3" />
+      </div>
 
-      <section className="mt-6">
-        <h2 className="font-semibold text-zinc-700 mb-3">활용 공공데이터 (실측)</h2>
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <section className="mt-8 rise d1">
+        <SectionHead no="01" kicker="공공데이터 / SOURCES" title="활용 공공데이터 (실측)"
+          sub="2개 개최기관(병무청·질병관리청) 데이터의 화면 활용 방식과 실행 유형." />
+        <Panel className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-zinc-500"><tr>
-              <th className="px-3 py-2 text-left">제공기관</th><th className="px-3 py-2 text-left">데이터셋</th>
-              <th className="px-3 py-2 text-left">유형</th><th className="px-3 py-2 text-left">화면 활용(실측)</th>
+            <thead className="border-b border-line bg-paper2 text-muted"><tr>
+              <th className="px-3 py-2.5 text-left font-mono text-[11px] uppercase tracking-wider">제공기관</th>
+              <th className="px-3 py-2.5 text-left font-mono text-[11px] uppercase tracking-wider">데이터셋</th>
+              <th className="px-3 py-2.5 text-left font-mono text-[11px] uppercase tracking-wider">유형</th>
+              <th className="px-3 py-2.5 text-left font-mono text-[11px] uppercase tracking-wider">화면 활용(실측)</th>
             </tr></thead>
             <tbody>
               {datasets.map((d, i) => (
-                <tr key={i} className="border-t border-zinc-100">
-                  <td className="px-3 py-2 font-medium text-emerald-800 whitespace-nowrap">{d.provider}</td>
-                  <td className="px-3 py-2"><a href={d.url} target="_blank" rel="noopener noreferrer" className="text-zinc-700 hover:underline">{d.title}</a><span className="ml-1 text-[11px] text-zinc-400">({d.id})</span></td>
-                  <td className="px-3 py-2"><span className={`rounded px-1.5 py-0.5 text-[11px] ${TIER[d.tier].c}`}>{TIER[d.tier].t}</span></td>
-                  <td className="px-3 py-2 text-zinc-600 text-xs">{d.rendered}</td>
+                <tr key={i} className="border-t border-line">
+                  <td className="px-3 py-2.5 font-medium text-pine whitespace-nowrap">{d.provider}</td>
+                  <td className="px-3 py-2.5"><a href={d.url} target="_blank" rel="noopener noreferrer" className="text-ink hover:text-pine hover:underline">{d.title}</a><span className="ml-1 font-mono text-[11px] text-line2">({d.id})</span></td>
+                  <td className="px-3 py-2.5"><Tag tone={TIER[d.tier].tone}>{TIER[d.tier].t}</Tag></td>
+                  <td className="px-3 py-2.5 text-xs text-muted">{d.rendered}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </Panel>
       </section>
 
-      <section className="mt-8 grid gap-6 md:grid-cols-2">
-        <div className="rounded-xl border border-zinc-200 bg-white p-5">
-          <h2 className="font-semibold text-zinc-700 mb-2">등급예측 모델카드</h2>
-          <ul className="space-y-1.5 text-sm text-zinc-600">
-            <li>• <b>구조</b>: 다항 로지스틱 회귀(softmax) + 규정 분기점 hinge 기저</li>
-            <li>• <b>학습</b>: 병역판정 신체등급 규정 라벨 + 현실 신체분포(KNHANES 근사), n={fmt(MODEL_META.n)}, 5-fold CV</li>
-            <li>• <b>입력</b>: 키·체중·혈압·근시 굴절도</li>
-            <li>• <b>출력</b>: 현역/보충역/전시근로역·면제 확률 + ablation 정량 기여도</li>
-            <li>• <b>한계</b>: 라벨이 규정 기반 합성. 개인 정밀판정 아님(참고용)</li>
-            <li>• <b>운영계획</b>: 데이터안심구역 295만건(31항목)으로 재학습·정밀화</li>
+      <section className="mt-10 grid gap-6 md:grid-cols-2">
+        <Panel tab="FIG.01 — 모델카드" className="rise d1 p-5 pt-8">
+          <p className="kicker mb-3">등급예측 모델카드</p>
+          <ul className="space-y-1.5 text-sm text-ink/80">
+            <li>• <b className="text-ink">구조</b>: 다항 로지스틱 회귀(softmax) + 규정 분기점 hinge 기저</li>
+            <li>• <b className="text-ink">학습</b>: 병역판정 신체등급 규정 라벨 + 현실 신체분포(KNHANES 근사), n=<span className="font-mono tnum">{fmt(MODEL_META.n)}</span>, 5-fold CV</li>
+            <li>• <b className="text-ink">입력</b>: 키·체중·혈압·근시 굴절도</li>
+            <li>• <b className="text-ink">출력</b>: 현역/보충역/전시근로역·면제 확률 + ablation 정량 기여도</li>
+            <li>• <b className="text-ink">한계</b>: 라벨이 규정 기반 합성. 개인 정밀판정 아님(참고용)</li>
+            <li>• <b className="text-ink">운영계획</b>: 데이터안심구역 295만건(31항목)으로 재학습·정밀화</li>
           </ul>
-        </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5">
-          <h2 className="font-semibold text-emerald-800 mb-3">검증된 성능 (5-fold CV)</h2>
+        </Panel>
+        <Panel tab="FIG.02 — 성능 검증" className="rise d2 p-5 pt-8">
+          <p className="kicker mb-3 !text-pine">검증된 성능 (5-fold CV)</p>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <KV k="정확도(Accuracy)" v={`${(MODEL_METRICS.accuracy * 100).toFixed(1)}%`} accent />
             <KV k="Macro-F1" v={MODEL_METRICS.macroF1.toFixed(3)} accent />
             <KV k="AUC (현역 OvR)" v={MODEL_METRICS.aucActiveOvR.toFixed(3)} accent />
             <KV k="Brier score" v={MODEL_METRICS.brier.toFixed(3)} accent />
           </div>
-          <p className="mt-2 text-[11px] text-zinc-500">+ 현역률 시계열 예측 홀드아웃 MAPE 1.68% (병무청 실데이터) → <a href="/validation" className="text-emerald-700 underline">모델검증</a></p>
-        </div>
+          <p className="mt-3 text-[11px] text-muted">+ 현역률 시계열 예측 홀드아웃 MAPE <span className="font-mono tnum">1.68%</span> (병무청 실데이터) → <a href="/validation" className="text-pine underline hover:text-brass2">모델검증</a></p>
+        </Panel>
       </section>
 
-      <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-5">
-        <h2 className="font-semibold text-zinc-700 mb-2">베이스라인 (2024 병무청 실데이터)</h2>
-        <div className="grid grid-cols-4 gap-2 text-sm">
-          <KV k="처분인원" v={`${fmt(cal.counts.total)}`} />
-          <KV k="현역" v={`${fmt(cal.counts.active)}`} />
-          <KV k="보충역" v={`${fmt(cal.counts.supplement)}`} />
-          <KV k="전시근로역·면제" v={`${fmt(cal.counts.wartime)}`} />
-        </div>
-        <p className="mt-2 text-[11px] text-zinc-400">현역률 {(cal.activeRate * 100).toFixed(1)}% · 출처: 병무청 병역판정검사 현황 2024(data.go.kr 15062500). 개인정보 입력값은 서버 미저장(stateless)·익명 추정(프라이버시 바이 디자인).</p>
+      <section className="mt-10 rise">
+        <Panel className="p-5">
+          <p className="kicker mb-3">베이스라인 (2024 병무청 실데이터)</p>
+          <div className="grid grid-cols-4 gap-2 text-sm">
+            <KV k="처분인원" v={`${fmt(cal.counts.total)}`} />
+            <KV k="현역" v={`${fmt(cal.counts.active)}`} />
+            <KV k="보충역" v={`${fmt(cal.counts.supplement)}`} />
+            <KV k="전시근로역·면제" v={`${fmt(cal.counts.wartime)}`} />
+          </div>
+          <p className="mt-3 text-[11px] text-muted">현역률 <span className="font-mono tnum">{(cal.activeRate * 100).toFixed(1)}%</span> · 출처: 병무청 병역판정검사 현황 2024(data.go.kr 15062500). 개인정보 입력값은 서버 미저장(stateless)·익명 추정(프라이버시 바이 디자인).</p>
+        </Panel>
       </section>
 
-      <section className="mt-8">
-        <h2 className="font-semibold text-zinc-700 mb-3">경진대회 평가축 대응 (100점)</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section className="mt-10">
+        <SectionHead no="02" kicker="평가 대응 / RUBRIC" title="경진대회 평가축 대응 (100점)"
+          sub="4개 평가축에 대한 본 프로토타입의 정량·정성 대응." />
+        <div className="grid gap-px bg-line sm:grid-cols-2">
           {evalMap.map((e) => (
-            <div key={e.axis} className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4">
-              <div className="flex items-center justify-between"><span className="font-semibold text-emerald-800">{e.axis}</span><span className="rounded bg-emerald-700 px-2 py-0.5 text-xs font-bold text-white">{e.score}점</span></div>
-              <p className="mt-1.5 text-sm text-zinc-600">{e.where}</p>
+            <div key={e.axis} className="bg-panel p-4">
+              <div className="flex items-center justify-between">
+                <span className="font-display font-bold text-pine">{e.axis}</span>
+                <span className="bg-pine px-2 py-0.5 font-mono text-xs font-bold text-paper tnum">{e.score}점</span>
+              </div>
+              <p className="mt-1.5 text-sm text-muted">{e.where}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <p className="mt-8 text-[11px] text-zinc-400">2026년 병무청·방위사업청·질병관리청 합동 공공데이터·AI 활용 경진대회 출품 프로토타입 · 브이가드(V-Guard)</p>
+      <hr className="hairline mt-10" />
+      <p className="mt-4 font-mono text-[11px] text-muted">2026년 병무청·방위사업청·질병관리청 합동 공공데이터·AI 활용 경진대회 출품 프로토타입 · 브이가드(V-Guard)</p>
     </div>
   );
 }
 
 function KV({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
   return (
-    <div className={`rounded-lg border px-3 py-2 ${accent ? "border-emerald-200 bg-white" : "border-zinc-100 bg-zinc-50"}`}>
-      <div className="text-[11px] text-zinc-500">{k}</div>
-      <div className={`font-bold tabular ${accent ? "text-emerald-700" : "text-zinc-800"}`}>{v}</div>
+    <div className={`border px-3 py-2 ${accent ? "border-pine/40 bg-pine/5" : "border-line bg-paper2/40"}`}>
+      <div className="kicker text-[10px] !tracking-[0.1em]">{k}</div>
+      <div className={`font-mono font-bold tnum ${accent ? "text-pine" : "text-ink"}`}>{v}</div>
     </div>
   );
 }

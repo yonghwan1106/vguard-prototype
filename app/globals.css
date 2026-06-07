@@ -1,25 +1,142 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================
+   브이가드 디자인 시스템 — "국방 정밀 기록 / 판정서 콘솔"
+   명조 세리프(공문서) × 모노(수치 정밀) × 파인그린·브라스·본페이퍼
+   ============================================================ */
+
+@theme {
+  --color-paper: #f3efe4; /* 본 페이퍼 */
+  --color-paper2: #ece6d6;
+  --color-panel: #fbf9f3; /* 패널 표면 */
+  --color-ink: #18241d; /* 잉크(딥 파인 블랙) */
+  --color-pine: #2c4536; /* 파인 그린 (primary) */
+  --color-pine2: #1f3527;
+  --color-moss: #5b7263; /* 보조 그린 */
+  --color-brass: #b07219; /* 브라스 시그널 (accent) */
+  --color-brass2: #8f5b12;
+  --color-oxblood: #8a2b2b; /* 옥스블러드 (risk) */
+  --color-line: #d9d1bd; /* 헤어라인 */
+  --color-line2: #c8bfa6;
+  --color-muted: #6e7468; /* 뮤트 텍스트 */
+
+  --font-display: "Gowun Batang", "Noto Serif KR", serif;
+  --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  --grid: 26px;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: #f8fafc;
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), "Pretendard", "Apple SD Gothic Neo",
-    "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  background-color: var(--color-paper);
+  /* 검사표 그리드 + 종이 그레인 */
+  background-image:
+    linear-gradient(var(--color-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-line) 1px, transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-size: var(--grid) var(--grid), var(--grid) var(--grid), 160px 160px;
+  background-position: -1px -1px, -1px -1px, 0 0;
+}
+/* 그리드는 아주 옅게만 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 80% at 50% -10%, rgba(44, 69, 54, 0.06), transparent 60%);
+  z-index: 0;
 }
 
-/* 표 가독성 */
-.tabular {
-  font-variant-numeric: tabular-nums;
+/* 그리드 라인 톤다운: 위 linear-gradient가 진하므로 opacity 레이어로 정리 */
+body {
+  background-blend-mode: multiply, multiply, normal;
 }
+
+::selection {
+  background: var(--color-brass);
+  color: #fff;
+}
+
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: var(--color-paper2); }
+::-webkit-scrollbar-thumb { background: var(--color-line2); border: 2px solid var(--color-paper2); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-moss); }
+
+/* ---------- 유틸 컴포넌트 ---------- */
+@layer components {
+  .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+  .font-display { font-family: var(--font-display); }
+
+  /* 모노 키커 라벨: 분류번호·섹션 표식 */
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-brass2);
+  }
+
+  /* 패널 = 판정서 카드 */
+  .panel {
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+    box-shadow: 0 1px 0 rgba(24, 36, 29, 0.04), 0 14px 34px -22px rgba(24, 36, 29, 0.4);
+    position: relative;
+  }
+  .panel-pine {
+    background: var(--color-pine);
+    color: #ece6d6;
+    border: 1px solid var(--color-pine2);
+  }
+
+  /* 좌측 브라스 마진 룰 (서류 바인딩 느낌) */
+  .ruled::before {
+    content: "";
+    position: absolute;
+    left: 14px; top: 0; bottom: 0;
+    width: 1px;
+    background: repeating-linear-gradient(to bottom, var(--color-line2) 0 4px, transparent 4px 8px);
+  }
+
+  /* 코너 파일 탭 */
+  .filetab {
+    position: absolute; top: -1px; left: -1px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
+    background: var(--color-ink); color: var(--color-paper);
+    padding: 3px 9px;
+  }
+
+  .hairline { height: 1px; background: var(--color-line); border: 0; }
+  .hairline-ink { height: 2px; background: var(--color-ink); border: 0; }
+
+  .btn-brass {
+    background: var(--color-brass); color: #fff; font-weight: 600;
+    border: 1px solid var(--color-brass2);
+    transition: transform .12s ease, background .12s ease;
+  }
+  .btn-brass:hover { background: var(--color-brass2); transform: translateY(-1px); }
+
+  .btn-outline {
+    border: 1px solid currentColor; transition: background .12s ease;
+  }
+}
+
+/* 페이지 로드 스태거 리빌 */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
+.d1 { animation-delay: .05s; } .d2 { animation-delay: .12s; }
+.d3 { animation-delay: .19s; } .d4 { animation-delay: .26s; } .d5 { animation-delay: .33s; }
+
+main { position: relative; z-index: 1; }

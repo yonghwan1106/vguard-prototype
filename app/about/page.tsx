@@ -16,15 +16,24 @@ const TIER: Record<string, { t: string; tone: "line" | "pine" | "brass" | "oxblo
 export default function AboutPage() {
   const cal = calibrationTable();
 
+  const dgk = (id: string) => `https://www.data.go.kr/data/${id}/fileData.do`;
   const datasets = [
     { provider: "병무청", title: MMA_SOURCE.title, id: MMA_SOURCE.id, url: MMA_SOURCE.url, tier: "embed", rendered: "14개 지방청 × 7개년 = 105행 전량(등급모델 캘리브레이션·정책 시뮬·추이)" },
+    { provider: "병무청", title: "병역판정 신체검사 정보(2026 수검 9.6만건)", id: "3064321", url: "https://www.data.go.kr/data/3064321/openapi.do", tier: "live", rendered: "/simulator 실시간 호출 — 올해 실수검자 신장·체중·BMI 표본 비교(/api/mma-exam)" },
+    { provider: "병무청", title: "체질량지수(BMI) 사유 4급 판정", id: "15063936", url: dgk("15063936"), tier: "embed", rendered: "홈 §00 — 4급 중 BMI 사유 비중(‘되돌릴 수 있는 등급’ 정량 근거)" },
+    { provider: "병무청", title: "병역판정검사 BMI·신장·체중 청별 현황", id: "15117369·15117367·15117371", url: dgk("15117369"), tier: "embed", rendered: "/simulator 전국 백분위 · /policy 지방청 비만율 개입 타깃" },
+    { provider: "병무청", title: "병역판정검사 결과(4급5급6급) 질병별", id: "15053161", url: dgk("15053161"), tier: "embed", rendered: "/simulator 처분사유 랭킹(신장·체중 1위 근거)" },
+    { provider: "병무청", title: "현역병(징집/모집) 입영현황 1998–2024", id: "15076839", url: dgk("15076839"), tier: "embed", rendered: "/logistics 입영 27년 시계열" },
+    { provider: "방위사업청", title: "군별 계약집행 현황 2015–2024", id: "15070269", url: dgk("15070269"), tier: "embed", rendered: "/logistics 군수 계약 규모 추이" },
+    { provider: "방위사업청", title: "식재료·피복및보급품 입찰정보", id: "15061923·15061924", url: dgk("15061923"), tier: "embed", rendered: "/logistics 병력-군수 연계 시뮬(1인당 조달 단가 스케일링)" },
     { provider: "질병관리청", title: "전수신고 감염병 발생현황", id: KDCA_INFECTIOUS_API.id, url: KDCA_INFECTIOUS_API.url, tier: "live", rendered: "/local 실시간 호출(serviceKey, 무키 시 공표값 폴백)" },
+    { provider: "질병관리청", title: "예방접종(대상 감염병 관련) 정보", id: "15084296", url: "https://www.data.go.kr/data/15084296/openapi.do", tier: "live", rendered: "/local 국가예방접종 대상 감염병 실시간(입영 전 권장 접종 매핑)" },
     { provider: "질병관리청", title: "국민건강통계/지역사회건강조사", id: HEALTH_SOURCE.ids.join("·"), url: HEALTH_SOURCE.urls[0], tier: "cite", rendered: `${HEALTH_INDICATORS.length}개 건강지표 코칭 비교근거(/coach)` },
     { provider: "병무청", title: "병역판정검사 병리정보 295만건(31항목)", id: "데이터안심구역", url: "https://dsz.kdata.or.kr", tier: "plan", rendered: "운영 등급예측 모델 ML 재학습(반출심의 4~8주)" },
   ];
 
   const evalMap = [
-    { axis: "공공데이터 활용", score: 30, where: "병무청 105행 임베드 + 질병청 라이브/인용 2종 = 2개 개최기관 화면 융합. 출처표·실행수 명시." },
+    { axis: "공공데이터 활용", score: 30, where: "병무청 8종 + 방위사업청 3종 + 질병관리청 3종 = 3개 개최기관 14종 화면 융합(라이브 API 3종 포함). 출처표·실행수 명시." },
     { axis: "AI 기술 활용", score: 30, where: `학습된 로지스틱(정확도 ${(MODEL_METRICS.accuracy * 100).toFixed(1)}%·AUC ${MODEL_METRICS.aucActiveOvR.toFixed(2)}) + 시계열 예측 검증 + 설명가능 기여도 + LLM 코칭.` },
     { axis: "독창성", score: 20, where: "병역등급×건강×정책 융합 + '되돌릴 수 있는 등급'(시간축 개입 시뮬) — 스냅샷 예측을 넘어선 처방." },
     { axis: "발전 가능성", score: 20, where: "라이브 서비스 + B2G/B2B/B2C 사업화 + 보건개입 ROI + 안심구역 고도화." },
@@ -39,8 +48,8 @@ export default function AboutPage() {
       </div>
 
       <section className="mt-8 rise d1">
-        <SectionHead no="01" kicker="공공데이터 / SOURCES" title="활용 공공데이터 (실측)"
-          sub="2개 개최기관(병무청·질병관리청) 데이터의 화면 활용 방식과 실행 유형." />
+        <SectionHead no="01" kicker="공공데이터 / SOURCES" title="활용 공공데이터 (실측) — 3개 개최기관 완전 융합"
+          sub="병무청 8종 · 방위사업청 3종 · 질병관리청 3종 = 14종 — 개최 3기관 데이터 전부를 화면에서 실사용(라이브 API 3 · 임베드 10 · 인용 1)." />
         <Panel className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-line bg-paper2 text-muted"><tr>

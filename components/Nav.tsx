@@ -9,8 +9,9 @@ const LINKS = [
   { href: "/chat", label: "RAG 상담", no: "03" },
   { href: "/local", label: "우리동네", no: "04" },
   { href: "/policy", label: "정책 시뮬", no: "05" },
-  { href: "/validation", label: "모델검증", no: "06" },
-  { href: "/about", label: "데이터·AI", no: "07" },
+  { href: "/logistics", label: "병력·군수", no: "06" },
+  { href: "/validation", label: "모델검증", no: "07" },
+  { href: "/about", label: "데이터·AI", no: "08" },
 ];
 
 export function Seal({ className = "" }: { className?: string }) {

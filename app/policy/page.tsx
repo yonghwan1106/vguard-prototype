@@ -2,6 +2,7 @@
 import { useState, useMemo } from "react";
 import { regionsByYear, MMA_REGIONS, LATEST_YEAR } from "@/lib/mma";
 import { interventionROI, UPLIFT_PER_PERSON, PER_CAPITA_INTERVENTION_COST } from "@/lib/policy";
+import { obesityRanking } from "@/lib/extra";
 import { RankBars, fmt } from "@/components/charts";
 import { SectionHead, Panel, Tag, Stat } from "@/components/ui";
 
@@ -68,7 +69,22 @@ export default function PolicyPage() {
         </Panel>
       </div>
 
-      <Panel className="rise d2 mt-6 p-5">
+      <Panel tab="FIG.03 — 지방청별 비만율 (개입 타깃)" className="rise d2 mt-6 p-5 pt-8">
+        <p className="kicker mb-3">지방청별 BMI 30 이상 비만율 (2024 병역판정검사 실측)</p>
+        <div className="grid gap-5 md:grid-cols-2">
+          <RankBars rows={obesityRanking().map((r) => ({ label: r.region, value: r.obesePct, sub: `${fmt(r.obese)}명` }))} unit="%" color="#8a2b2b" />
+          <div className="text-sm leading-relaxed text-ink/80">
+            <p>
+              수검자 비만율이 높은 지방청일수록 BMI 사유 4급 전환 위험 자원이 큽니다.
+              비만율 상위 지역(<b className="text-oxblood">{obesityRanking()[0].region} {obesityRanking()[0].obesePct}%</b> 등)을
+              건강개입 우선 타깃으로 지정하면 같은 예산으로 더 많은 현역 자원을 회복할 수 있습니다.
+            </p>
+            <p className="mt-2 font-mono text-[10px] text-muted">SRC · 병무청 병역판정검사 신체질량지수(BMI) 및 청별 현황 (data.go.kr 15117369) — 지역 격차 실측 레이어</p>
+          </div>
+        </div>
+      </Panel>
+
+      <Panel className="rise d3 mt-6 p-5">
         <div className="mb-2 flex items-center gap-2">
           <Tag tone="pine">추정 근거</Tag>
           <span className="kicker">투명성 / METHODOLOGY</span>

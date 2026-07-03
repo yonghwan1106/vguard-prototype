@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { nationalTrend, activeDecline, getRow } from "@/lib/mma";
+import { bmiCauseLatest } from "@/lib/extra";
 import { LineChart, fmt } from "@/components/charts";
 import { Seal } from "@/components/Nav";
 import { SectionHead, Panel, Tag, Stat } from "@/components/ui";
@@ -8,12 +9,15 @@ export default function Home() {
   const trend = nationalTrend();
   const decline = activeDecline();
   const y2025 = getRow(2025, "전체")!;
+  const bmi = bmiCauseLatest();
 
   const features = [
     { href: "/simulator", no: "01", title: "예상 병역등급 시뮬레이터", desc: "키·체중·혈압·시력으로 현역/보충역 확률을 추정하고 영향 요인을 정량 설명.", tag: "학습된 로지스틱 · 정확도 94.6%" },
     { href: "/coach", no: "02", title: "AI 건강 코칭", desc: "등급에 영향 주는 개선가능 요인을 LLM이 우선순위로 코칭.", tag: "질병청 국민건강통계" },
     { href: "/chat", no: "03", title: "RAG 건강·병역 상담", desc: "검증 콘텐츠 근거로만 답하고 출처를 표기 (환각 방지).", tag: "Claude + 검증 코퍼스" },
     { href: "/policy", no: "05", title: "지역 현역자원 정책 시뮬", desc: "건강개입이 회복시키는 현역 자원과 비용을 추정.", tag: "병무청×질병청 융합" },
+    { href: "/logistics", no: "06", title: "병력-군수 연계 시뮬레이터", desc: "입영 자원 변동이 군수 조달(급식·피복) 수요에 미치는 영향을 추정.", tag: "방위사업청 융합 · 3기관 완성" },
+    { href: "/local", no: "04", title: "우리동네 감염병·예방접종", desc: "질병청 감염병 발생현황·예방접종 정보 라이브 연동 브리핑.", tag: "질병청 OpenAPI 2종 라이브" },
   ];
 
   return (
@@ -37,10 +41,10 @@ export default function Home() {
             <Link href="/policy" className="btn-outline px-6 py-3 text-sm font-semibold text-paper hover:bg-paper/10">정책 시뮬레이터</Link>
           </div>
           <div className="rise d4 mt-9 flex flex-wrap gap-x-8 gap-y-2 border-t border-paper/15 pt-5 font-mono text-[11px] text-paper/55">
-            <span>DATA · 병무청 15062500 (105행)</span>
-            <span>· 질병청 15139178</span>
-            <span>· AI · 다항 로지스틱 5-fold CV</span>
-            <span>· 라이브 RAG (Claude)</span>
+            <span>DATA · 병무청 8종 (실데이터+라이브 신검)</span>
+            <span>· 질병청 3종 (감염병·예방접종 라이브)</span>
+            <span>· 방위사업청 3종 (군수 조달)</span>
+            <span>· AI · 다항 로지스틱 5-fold CV · 라이브 RAG</span>
           </div>
         </div>
       </section>
@@ -60,6 +64,14 @@ export default function Home() {
               <Stat label="2025 현역 처분" value={`${fmt(y2025.active)}`} sub="명" tone="pine" />
               <Stat label="2025 현역률" value={`${((y2025.active / y2025.total) * 100).toFixed(1)}%`} tone="pine" />
               <Stat label="6년간 현역 감소" value={`−${fmt(Math.abs(decline.diff))}`} sub="명" tone="oxblood" />
+            </div>
+            <div className="mt-3 border-l-2 border-brass2 bg-paper2/50 px-4 py-3">
+              <p className="text-sm text-ink/85">
+                그런데 4급(보충역) 처분의 <b className="font-mono tnum text-oxblood">{(bmi.share * 100).toFixed(1)}%</b>는
+                <b className="text-ink"> 체질량지수(BMI) 사유</b>입니다({bmi.year}년 {fmt(bmi.bmiG4)}명 / 최근 {bmi.years}년 누적 {fmt(bmi.cumulative)}명).
+                즉 <b className="text-pine">상당수의 등급 하락은 건강관리로 되돌릴 수 있습니다.</b>
+              </p>
+              <p className="mt-1 font-mono text-[10px] text-muted">SRC · 병무청 체질량지수(BMI) 사유 4급 판정 (data.go.kr 15063936)</p>
             </div>
           </div>
           <Panel tab="FIG.01 — 현역 처분 추이" className="rise d1 p-5 pt-8">

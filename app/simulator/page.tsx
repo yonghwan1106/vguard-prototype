@@ -1,9 +1,13 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { predictGrade, predictGradeTrajectory, GRADE_LABELS, type GradeKey, BASELINE_2024, MODEL_METRICS } from "@/lib/gradeModel";
-import { Donut, StackedBar, LineChart } from "@/components/charts";
+import { heightPercentile, weightPercentile } from "@/lib/extra";
+import { DISEASE_456_TOP, DISEASE_456_TOTALS } from "@/lib/extraData";
+import { Donut, StackedBar, LineChart, RankBars, fmt } from "@/components/charts";
 import { SectionHead, Panel, Tag } from "@/components/ui";
+
+type LiveExam = { source: string; totalCount: number; asOf?: string; stats?: { avgHeight: number; avgWeight: number; avgBmi: number; obeseShare: number } };
 
 const GRADE_COLORS: Record<GradeKey, string> = { active: "#2c4536", supplement: "#b07219", wartime: "#8a2b2b" };
 const GRADES: GradeKey[] = ["active", "supplement", "wartime"];
@@ -15,8 +19,15 @@ export default function SimulatorPage() {
   const [dbp, setDbp] = useState(76);
   const [refraction, setRefraction] = useState(2);
 
+  const [liveExam, setLiveExam] = useState<LiveExam | null>(null);
+  useEffect(() => {
+    fetch("/api/mma-exam").then((r) => r.json()).then(setLiveExam).catch(() => {});
+  }, []);
+
   const input = { heightCm: height, weightKg: weight, systolic: sbp, diastolic: dbp, refractionD: refraction };
   const result = useMemo(() => predictGrade(input), [height, weight, sbp, dbp, refraction]);
+  const hPct = useMemo(() => heightPercentile(height), [height]);
+  const wPct = useMemo(() => weightPercentile(weight), [weight]);
   // 되돌릴 수 있는 등급: 체중 -1.5kg/월 + 혈압 -10 개입 6개월 시뮬
   const traj = useMemo(() => predictGradeTrajectory(input, { weightLossPerMonth: 1.5, bpReductionTotal: 10 }, 6), [height, weight, sbp, dbp, refraction]);
   const improvable = result.dominant !== "active" && traj[traj.length - 1].activeProb - traj[0].activeProb > 0.03;
@@ -43,7 +54,17 @@ export default function SimulatorPage() {
           <Slider label="수축기 혈압" unit="mmHg" min={90} max={215} value={sbp} onChange={setSbp} />
           <Slider label="이완기 혈압" unit="mmHg" min={50} max={135} value={dbp} onChange={setDbp} />
           <Slider label="근시 굴절도" unit="D" min={0} max={16} step={0.5} value={refraction} onChange={setRefraction} />
-          <p className="mt-3 text-xs text-muted">BMI <b className="font-mono tnum text-ink">{result.bmi.toFixed(1)}</b></p>
+          <p className="mt-3 text-xs text-muted">
+            BMI <b className="font-mono tnum text-ink">{result.bmi.toFixed(1)}</b>
+            <span className="ml-3">신장 하위 <b className="font-mono tnum text-pine">{hPct.toFixed(0)}%</b> · 체중 하위 <b className="font-mono tnum text-pine">{wPct.toFixed(0)}%</b></span>
+          </p>
+          <p className="mt-1 font-mono text-[10px] text-line2">백분위: 2024 병역판정검사 신장·체중 전국 실분포 약 22만명 (병무청 15117367·15117371)</p>
+          {liveExam?.source === "live" && liveExam.stats && (
+            <div className="mt-3 border border-pine/30 bg-pine/5 px-3 py-2 text-xs text-ink/80">
+              <Tag tone="pine">🟢 라이브</Tag>
+              <span className="ml-2">{liveExam.asOf} 실수검 <b className="font-mono tnum">{fmt(liveExam.totalCount)}</b>명(병무청 3064321) — 표본 평균 신장 <b className="font-mono tnum">{liveExam.stats.avgHeight.toFixed(1)}</b>cm · 체중 <b className="font-mono tnum">{liveExam.stats.avgWeight.toFixed(1)}</b>kg · BMI <b className="font-mono tnum">{liveExam.stats.avgBmi.toFixed(1)}</b></span>
+            </div>
+          )}
         </Panel>
 
         <Panel tab="FIG.02 — 예측 결과" className="rise d1 p-5 pt-8">
@@ -122,6 +143,18 @@ export default function SimulatorPage() {
             <Link href="/coach" className="mt-3 inline-block font-mono text-sm font-semibold text-brass2 hover:text-pine hover:underline">맞춤 건강 코칭 받기 →</Link>
           </div>
         </div>
+      </Panel>
+
+      {/* 실데이터 근거: 무엇이 등급을 바꾸는가 */}
+      <Panel tab="FIG.05 — 4·5·6급 처분 사유 실데이터" className="rise d4 mt-6 p-5 pt-8">
+        <p className="kicker mb-1">무엇이 등급을 바꾸는가 / EVIDENCE</p>
+        <p className="mb-3 text-sm text-ink/80">
+          병무청 병역판정검사 결과(4·5·6급) <b className="font-mono tnum">{fmt(DISEASE_456_TOTALS.total)}</b>건 중
+          1위는 <b className="text-oxblood">신장·체중(BMI)</b> — 4급 <b className="font-mono tnum">{fmt(DISEASE_456_TOP[0].g4)}</b>건.
+          <b className="text-pine"> 가장 흔한 등급 하락 사유가 가장 개선 가능한 요인입니다.</b>
+        </p>
+        <RankBars rows={DISEASE_456_TOP.slice(0, 8).map((d) => ({ label: d.name.length > 10 ? d.name.slice(0, 10) : d.name, value: d.total, sub: `4급 ${fmt(d.g4)}` }))} unit="건" color="#8a2b2b" />
+        <p className="mt-2 font-mono text-[10px] text-muted">SRC · 병무청 병역판정검사 결과 4급5급6급 (data.go.kr 15053161) · 질병명 기준 집계</p>
       </Panel>
 
       <p className="mt-4 text-[11px] text-line2">※ 참고용 추정입니다. 실제 판정은 병무청 신체검사 기준을 따릅니다. 운영 모델은 데이터안심구역 295만건으로 재학습 예정.</p>

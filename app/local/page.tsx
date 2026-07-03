@@ -11,13 +11,16 @@ const TREND_BADGE: Record<string, { t: string; tone: "line" | "pine" | "oxblood"
 };
 
 type Disease = { name: string; cases: number; trend: "up" | "flat" | "down"; season: string };
+type VaccData = { source: string; api: string; total: number; diseases: { name: string; preEnlist: boolean }[] };
 
 export default function LocalPage() {
   const [data, setData] = useState<{ source: string; api: string; asOf: string; diseases: Disease[] } | null>(null);
+  const [vacc, setVacc] = useState<VaccData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/kdca").then((r) => r.json()).then(setData).catch(() => {}).finally(() => setLoading(false));
+    fetch("/api/kdca-vacc").then((r) => r.json()).then(setVacc).catch(() => {});
   }, []);
 
   return (
@@ -66,15 +69,20 @@ export default function LocalPage() {
       )}
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
-        <Panel tab="FIG.06 — 입영 전 권장 접종" className="p-5 pt-8">
-          <p className="kicker mb-2">입영 전 권장 예방접종</p>
-          <ul className="space-y-2 text-sm text-ink/80">
-            <li>• 인플루엔자(매년) — 단체생활 집단발생 예방</li>
-            <li>• Tdap(파상풍·디프테리아·백일해) — 백일해 유행 대응</li>
-            <li>• A형간염 — 항체 미보유 시 권장</li>
-            <li>• MMR(홍역·유행성이하선염·풍진) — 항체 확인</li>
-          </ul>
-          <p className="mt-3 font-mono text-[10px] text-muted">출처: 질병관리청 예방접종 정보 · 성인 국가예방접종 안내</p>
+        <Panel tab="FIG.06 — 국가예방접종 대상 감염병 (라이브)" className="p-5 pt-8">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <p className="kicker !mb-0">국가예방접종 대상 감염병</p>
+            {vacc && (vacc.source === "live"
+              ? <Tag tone="pine">🟢 라이브 API 응답 · {vacc.total}종</Tag>
+              : <Tag tone="brass">🟡 공표값 폴백</Tag>)}
+          </div>
+          <p className="mb-2 text-xs text-muted">질병관리청 예방접종 정보 OpenAPI(15084296) 실시간 연동. <b className="text-ink">★ 표시는 입영 전 권장 접종</b>(인플루엔자·Tdap·A형간염·MMR 등).</p>
+          <div className="flex flex-wrap gap-1.5">
+            {(vacc?.diseases ?? []).map((d) => (
+              <Tag key={d.name} tone={d.preEnlist ? "pine" : "line"}>{d.preEnlist ? "★ " : ""}{d.name.replace(/\s*\(.*\)$/, "")}</Tag>
+            ))}
+          </div>
+          <p className="mt-3 font-mono text-[10px] text-muted">SRC · 질병관리청 예방접종(대상 감염병 관련) 정보 (data.go.kr 15084296) · /getCondVcnCd</p>
         </Panel>
         <Panel tab="FIG.07 — 연동 OpenAPI 명세" className="p-5 pt-8">
           <p className="kicker mb-2">연동 OpenAPI 명세</p>

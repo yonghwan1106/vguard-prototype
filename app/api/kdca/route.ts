@@ -25,7 +25,8 @@ export async function GET() {
   if (!key) return publishedFallback("키 미설정");
 
   const year = 2024;
-  const url = `${BASE}/Disease?serviceKey=${encodeURIComponent(key)}&pageNo=1&numOfRows=20&resType=json&searchStartYear=${year}&searchEndYear=${year}`;
+  // resType: 1=xml 2=json / searchType: 1=발생수 2=10만명당 / patntType: 1=전체 2=환자분류별 (인터페이스 정의서 v1.0)
+  const url = `${BASE}/Disease?serviceKey=${encodeURIComponent(key)}&pageNo=1&numOfRows=70&resType=2&searchType=1&searchYear=${year}&patntType=1`;
   try {
     const r = await fetch(url, { next: { revalidate: 3600 } });
     if (!r.ok) return publishedFallback(`HTTP ${r.status}`);
@@ -33,20 +34,24 @@ export async function GET() {
     let data: unknown;
     try { data = JSON.parse(text); } catch { return publishedFallback("비JSON 응답"); }
 
-    // 응답 스키마 방어적 파싱: items 배열에서 감염병명/발생건수 추출
+    // 응답 스키마: response.body.items.item[] — { year, patntType, icdGroupNm, icdNm, resultVal }
     const root = data as Record<string, unknown>;
-    const body = (root?.response as Record<string, unknown>)?.body ?? root;
-    const itemsRaw = (body as Record<string, unknown>)?.items ?? (body as Record<string, unknown>)?.item ?? [];
-    const items = Array.isArray(itemsRaw) ? itemsRaw : [itemsRaw];
+    const body = ((root?.response as Record<string, unknown>)?.body ?? root) as Record<string, unknown>;
+    const itemsNode = body?.items;
+    const itemRaw = Array.isArray(itemsNode)
+      ? itemsNode
+      : ((itemsNode as Record<string, unknown> | undefined)?.item ?? itemsNode ?? []);
+    const items = Array.isArray(itemRaw) ? itemRaw : [itemRaw];
     const diseases = items
       .map((it) => {
         const o = it as Record<string, unknown>;
-        const name = (o.dissNm ?? o.dissKorNm ?? o.diseaseName ?? o.dissCdNm ?? o.name) as string | undefined;
-        const cases = Number(o.occrCnt ?? o.dissCnt ?? o.cnt ?? o.totCnt ?? o.cases ?? 0);
+        const name = (o.icdNm ?? o.dissNm ?? o.dissKorNm ?? o.diseaseName ?? o.name) as string | undefined;
+        const cases = Number(o.resultVal ?? o.occrCnt ?? o.cnt ?? o.cases ?? 0);
         if (!name) return null;
         return { name, cases: isFinite(cases) ? cases : 0, trend: "flat" as const, season: "연중" };
       })
-      .filter(Boolean)
+      .filter((d): d is NonNullable<typeof d> => d !== null)
+      .sort((a, b) => b.cases - a.cases)
       .slice(0, 12);
 
     if (!diseases.length) return publishedFallback("항목 없음");
